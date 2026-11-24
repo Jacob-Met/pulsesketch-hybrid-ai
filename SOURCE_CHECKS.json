@@ -1,0 +1,12 @@
+{
+  "status": "source-candidate-browser-gate-pending",
+  "date": "2026-11-24",
+  "typecheck": {"command": "bunx tsc --noEmit", "errors": 0},
+  "unitTests": {"command": "bun test", "passed": 15, "failed": 0, "assertions": 1981},
+  "productionBuild": {"command": "bun run build", "bundleCount": 9, "rawKiB": 349.4},
+  "runtime": {"bun": "1.4.5", "typescript": "7.0.2", "firebase": "13.4.0", "playwright": "1.65.1"},
+  "browser": {"status": "blocked-before-page-creation", "reason": "Chromium local singleton socket denied; permission escalation rejected by environment policy", "screenshotsCaptured": false, "wavSignalMeasured": false, "frameTimingMeasured": false},
+  "cloud": {"sdkTransportTests": "passed-intercepted-transport", "liveServiceTested": false},
+  "android": {"sourcePresent": true, "apkBuilt": false, "deviceTested": false, "nanoLatencyMeasured": false},
+  "releaseTag": null
+}

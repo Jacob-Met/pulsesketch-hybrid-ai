@@ -1,0 +1,29 @@
+name: Verify PulseSketch candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  instrument:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bunx tsc --noEmit
+      - run: bun test
+      - run: bun run build
+      - run: bun run verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pulsesketch-browser-evidence
+          path: |
+            media/
+            dist/
+          if-no-files-found: warn
+          retention-days: 14

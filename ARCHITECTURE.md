@@ -26,3 +26,11 @@ Main imports the three peer modules, creates state from src/state.ts, wires keyb
 
 ## Delivery and evidence
 Only an integrated build passing tsc, Bun tests, build and Chromium QA is a release. Screenshots require visual inspection. Genuine cloud/Nano/device performance is unverified until configured hardware/service tests occur. No invented success or latency numbers. Keep LICENSE and SPEC.md byte-for-byte.
+
+## Integrated refinements
+
+AppState.step is the absolute pattern step, or the active section's local step during song playback, so independent loop lengths show the correct phase. setArrangement schedules section transitions in the audio clock. The UI displays the playing section's pattern. AI results are revision-guarded; route/airplane changes cancel outstanding inference and queued saves. Firestore writes serialize per project within one app instance. Complete saved-session guards reject malformed patches before the initial UI render. BFCache restores retain the instrument DOM. Native exports await document picker/write acknowledgement before reporting success.
+
+## Current release gate
+
+The source candidate compiles, passes portable tests and builds. Chromium is blocked before page creation and permission escalation was rejected, so v1.0.0 remains untagged. SOURCE_CHECKS.json and VERIFICATION.md distinguish implementations from observed runtime evidence. The manual-only GitHub workflow has not run. No live Firebase or Android-device claims are made.

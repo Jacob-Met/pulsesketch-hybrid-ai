@@ -16,9 +16,9 @@ export interface ArrangementResult extends AiMetadata { arrangement: Arrangement
 export interface CritiqueResult extends AiMetadata { observations: string[]; }
 export interface AiOptions { mode: InferenceMode; airplane: boolean; prompt?: string; }
 export interface AiStatus extends AiMetadata { busy: boolean; }
-export interface AppState { groove: Groove; playing: boolean; step: number; focusedTrack: TrackId; mode: InferenceMode; airplane: boolean; ai: AiStatus; arrangement: Arrangement | null; activeSection: number; view: 'scope' | 'fft'; message: string; firebaseStatus: string; exporting: boolean; canUndo: boolean; }
+export interface AppState { groove: Groove; playing: boolean; songPlaying: boolean; step: number; focusedTrack: TrackId; mode: InferenceMode; airplane: boolean; ai: AiStatus; arrangement: Arrangement | null; activeSection: number; view: 'scope' | 'fft'; message: string; firebaseStatus: string; exporting: boolean; canUndo: boolean; }
 export interface UIActions {
-  togglePlay(): void; setBpm(value: number): void; setSwing(value: number): void;
+  togglePlay(): void; playSong(): void; setBpm(value: number): void; setSwing(value: number): void;
   focusTrack(id: TrackId): void; toggleStep(id: TrackId, index: number): void;
   setKnob(key: keyof Patch, value: number): void; toggleMute(id: TrackId): void; toggleSolo(id: TrackId): void;
   setVolume(id: TrackId, value: number): void; setLength(id: TrackId, value: number): void;

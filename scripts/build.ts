@@ -1,0 +1,25 @@
+import { rm, mkdir, cp, readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+const root = resolve(import.meta.dir, '..');
+const out = resolve(root, 'dist');
+const allowed = ['PULSE_FIREBASE_API_KEY', 'PULSE_FIREBASE_AUTH_DOMAIN', 'PULSE_FIREBASE_PROJECT_ID', 'PULSE_FIREBASE_STORAGE_BUCKET', 'PULSE_FIREBASE_MESSAGING_SENDER_ID', 'PULSE_FIREBASE_APP_ID', 'PULSE_FIREBASE_RECAPTCHA_SITE_KEY', 'PULSE_FIREBASE_MODEL', 'PULSE_ENABLE_CLOUD'];
+const config = Object.fromEntries(allowed.map(key => [key, process.env[key] ?? '']));
+await rm(out, {recursive: true, force: true});
+await mkdir(out, {recursive: true});
+const result = await Bun.build({ entrypoints: [resolve(root, 'src/main.ts')], outdir: out, target: 'browser', minify: true, splitting: true, naming: {entry: '[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]', asset: 'assets/[name]-[hash].[ext]'}, define: {__PULSE_CONFIG__: JSON.stringify(config)} });
+if (!result.success) { for (const item of result.logs) console.error(item); process.exit(1); }
+await cp(resolve(root, 'public'), out, {recursive: true});
+await Bun.write(resolve(out, 'index.html'), (await Bun.file(resolve(root, 'index.html')).text()).replace('<script type="module"', '<script src="/dev-config.js"></script><script type="module"'));
+await Bun.write(resolve(out, 'dev-config.js'), '// Runtime development configuration is served only on loopback.\n');
+const files = (await readdir(out, {recursive:true})).filter(file => file !== 'dev-config.js' && !file.endsWith('.map') && /\.(?:html|js|css|svg|webmanifest)$/.test(file)).map(file => '/' + file.replaceAll('\\', '/')).sort();
+const digest = createHash('sha256');
+for (const file of files) digest.update(new Uint8Array(await Bun.file(out+file).arrayBuffer()));
+const version = digest.digest('hex').slice(0, 12);
+const sw = `const CACHE='pulsesketch-${version}';const FILES=${JSON.stringify(files)};
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES))));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('pulsesketch-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(event.request.method!=='GET'||url.origin!==self.location.origin)return;if(url.pathname==='/dev-config.js'){event.respondWith(fetch(event.request).catch(()=>new Response('// Offline development configuration.\\n',{headers:{'Content-Type':'text/javascript'}})));return;}event.respondWith(fetch(event.request).catch(()=>caches.match(event.request).then(hit=>hit||(event.request.mode==='navigate'?caches.match('/index.html'):Response.error()))));});`;
+await Bun.write(resolve(out, 'sw.js'), sw);
+const bytes = result.outputs.reduce((sum, file) => sum + file.size, 0);
+console.log(`Built PulseSketch ${version}: ${result.outputs.length} bundles, ${(bytes/1024).toFixed(1)} KiB raw.`);

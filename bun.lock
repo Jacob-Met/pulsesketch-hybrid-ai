@@ -5,12 +5,12 @@
     "": {
       "name": "pulsesketch",
       "dependencies": {
-        "firebase": "latest",
+        "firebase": "13.4.0",
       },
       "devDependencies": {
-        "@types/bun": "latest",
-        "playwright": "latest",
-        "typescript": "latest",
+        "@types/bun": "1.4.5",
+        "playwright": "1.65.1",
+        "typescript": "7.0.2",
       },
     },
   },
