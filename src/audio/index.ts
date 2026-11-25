@@ -115,7 +115,7 @@ export function createAudioEngine(onStep: ((step: number, time: number) => void)
     if (!buf || !ctx || !mixer) { metrics.missedNotes++; return; }
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = buf;
-    g.gain.value = layerGain(vel, n.layer) * (n.kind === 'note' ? 1 : 1);
+    g.gain.value = layerGain(vel, n.layer) * b.trim(n.inst);
     src.connect(g).connect(mixer.input(id));
     src.start(Math.max(when, ctx.currentTime));
     metrics.triggeredVoices++; metrics.activeVoices++; metrics.peakVoices = Math.max(metrics.peakVoices, metrics.activeVoices);

@@ -100,7 +100,7 @@ const ARP = [0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 2, 1, 2, 1];
 
 // ============================================================================================ 1. Night Drive
 const ND_PAD = ['A3 C4 E4 A4', 'F3 A3 C4 F4', 'G3 C4 E4 G4', 'G3 B3 D4 G4'];
-const ND_ROOT = [33, 29, 36, 31];
+const ND_ROOT = [45, 41, 48, 43];
 const ndArp = (c: number, vel: number, every = 1) => line(ARP.map((k, s) => [s, notes(ND_PAD[c]!)[k]! + 12, every === 1 ? .9 : 1.8, s % 4 === 0 ? vel : vel * .72] as Item).filter((_, s) => s % every === 0));
 const ndBassDrop = (c: number) => line([0, 2, 4, 6, 8, 10, 12, 14].map((s, i) => [s, ND_ROOT[c]! + (i === 6 ? 12 : 0), 1.7, [1, .7, .75, .7, .95, .7, .85, .7][i]!] as Item));
 const ndBassVerse = (c: number) => line([[0, ND_ROOT[c]!, 3, 1], [3, ND_ROOT[c]!, 1, .7], [6, ND_ROOT[c]! + 12, 2, .75], [8, ND_ROOT[c]!, 3, .95], [11, ND_ROOT[c]!, 1, .7], [14, ND_ROOT[c]! + 12, 1.5, .75]]);
@@ -115,9 +115,9 @@ const ndHook = (c: number, full = true) => line(full ? HOOK[c]! : [[HOOK[c]![0]!
 const NIGHT_DRIVE: SongSpec = {
   id: 'night-drive', name: 'Night Drive', blurb: 'Synthwave at 108 BPM in A minor: gated drums, pumping pulse bass, a pluck arpeggio and a gliding lead over wide saw pads.',
   bpm: 108, swing: .06, key: 'A', scale: 'minor', seed: 1984, master: {tape: .15, width: 1.2},
-  instruments: {drums: ['kit_808', 'kit_studio', 'kit'], bass: ['bass_pulse', 'bass_sub', 'bass'], keys: ['pluck_synth', 'electric_piano', 'keys'], lead: ['lead_glide', 'lead'], pad: ['pad_saw', 'pad'], perc: ['kit_house', 'kit_studio', 'kit']},
+  instruments: {drums: ['kit_808', 'kit_studio', 'kit'], bass: ['bass_pulse', 'bass_sub', 'bass'], keys: ['pluck_synth', 'electric_piano', 'keys'], lead: ['supersaw', 'lead_glide', 'lead'], pad: ['pad_saw', 'pad'], perc: ['kit_house', 'kit_studio', 'kit']},
   base: {drums: mixBase(.9, 0, .1, 0, 0), bass: mixBase(.82, 0, 0, 0, .8), keys: mixBase(.5, .22, .3, .34, .35), lead: mixBase(.58, -.12, .32, .38, .12), pad: mixBase(.46, 0, .4, .1, .85), perc: mixBase(.36, .3, .12, .1, .2)},
-  hints: {drums: {tone: .6, decay: .45}, bass: {tone: .45, drive: .35}, keys: {cutoff: .55, release: .2, tone: .6}, lead: {tone: .7, glide: .25, drive: .2}, pad: {tone: .55, chorus: .6, width: .8}, perc: {}},
+  hints: {drums: {tone: .6, decay: .45}, bass: {tone: .45, drive: .35}, keys: {cutoff: .55, release: .2, tone: .6}, lead: {tone: .7, glide: .25, drive: .2, cutoff: .7, detune: .45, spread: .7}, pad: {tone: .55, chorus: .6, width: .8}, perc: {}},
   sections: [
     {name: 'Intro', bars: 8, energy: .3, description: 'Pad opens up under a quiet hat; the pulse bass and kick arrive for the last four bars.',
       pages: [0, 1, 2, 3, 0, 1, 2, 3].map((c, b): Bar => ({
@@ -215,7 +215,7 @@ const ACID: SongSpec = {
   bpm: 124, swing: .05, key: 'A', scale: 'minor', seed: 303, master: {tape: .1, width: 1.1},
   instruments: {drums: ['kit_house', 'kit_808'], bass: ['acid', 'bass_pulse', 'bass'], keys: ['electric_piano', 'organ', 'keys'], lead: ['lead_glide', 'lead'], pad: ['pad_saw', 'pad'], perc: ['kit_808', 'kit_studio', 'kit']},
   base: {drums: mixBase(.9, 0, .06, 0, 0), bass: mixBase(.84, 0, .02, .08, .75), keys: mixBase(.46, .2, .25, .4, .45), lead: mixBase(.5, -.1, .3, .4, .2), pad: mixBase(.36, 0, .45, 0, .85), perc: mixBase(.34, -.25, .1, .08, .2)},
-  hints: {drums: {tone: .55, decay: .4}, bass: {cutoff: .3, tone: .5, resonance: .75, drive: .55}, keys: {tone: .55, release: .12, chorus: .3}, lead: {tone: .75, glide: .1, drive: .35}, pad: {tone: .35}, perc: {tone: .6}},
+  hints: {drums: {tone: .55, decay: .4}, bass: {cutoff: .3, reso: .75, envmod: .6, accent: .7, slide: .5, drive: .5}, keys: {tone: .55, bright: .7, release: .12, chorus: .3, drive: .2, leslie: .4}, lead: {tone: .75, glide: .1, drive: .35}, pad: {tone: .35}, perc: {tone: .6}},
   sections: [
     {name: 'Intro', bars: 8, energy: .35, description: 'Kick and hats alone, then the acid line creeps in behind a closed filter.',
       pages: [0, 1, 2, 3, 0, 1, 2, 3].map((c, b): Bar => ({drums: hits({kick: b < 2 ? 'X.......X.......' : HOUSE_KICK, closed_hat: b < 2 ? '................' : '..o...o...o...o.', clap: b >= 6 ? '....o.......o...' : '................'}), bass: b >= 4 ? acid(c, 0) : undefined, perc: b >= 2 ? hits({shaker: 'g.g.g.g.g.g.g.g.'}) : undefined})),
@@ -254,9 +254,9 @@ const RAIN = {closed_hat: 'g.gg.g.gg.g.gg.g'};
 const KANDA: SongSpec = {
   id: 'kanda-rain', name: 'Kanda Rain', blurb: 'The city after it moved to night: 84 BPM in D minor, koto and tine piano over a soft rain-pattern beat, a breathy lead, warm pads and a long hall.',
   bpm: 84, swing: .18, key: 'D', scale: 'minor', seed: 1103, master: {tape: .35, width: 1.2},
-  instruments: {drums: ['kit_lofi', 'kit_studio'], bass: ['bass_sub', 'bass'], keys: ['koto', 'pluck_synth', 'tine_piano'], lead: ['breath', 'flute', 'shaku', 'lead'], pad: ['pad_warm', 'pad'], perc: ['kit_studio', 'kit_lofi', 'kit']},
+  instruments: {drums: ['kit_lofi', 'kit_studio'], bass: ['bass_sub', 'bass'], keys: ['koto', 'pluck_synth', 'tine_piano'], lead: ['vocal_chop', 'bowed_solo', 'lead'], pad: ['pad_warm', 'pad'], perc: ['kit_studio', 'kit_lofi', 'kit']},
   base: {drums: mixBase(.74, 0, .3, 0, 0), bass: mixBase(.7, 0, .05, 0, .3), keys: mixBase(.62, -.2, .45, .26, 0), lead: mixBase(.56, .18, .55, .36, 0), pad: mixBase(.42, 0, .6, 0, .25), perc: mixBase(.3, .3, .3, .1, 0)},
-  hints: {drums: {tone: .3, decay: .4, crackle: .3, drive: .1}, bass: {tone: .3, drive: .1}, keys: {tone: .6, chorus: .3, stereo: .7, cutoff: .6}, lead: {tone: .6}, pad: {cutoff: .3, chorus: .5, attack: .6}, perc: {tone: .4}},
+  hints: {drums: {tone: .3, decay: .4, crackle: .3, drive: .1}, bass: {tone: .3, drive: .1}, keys: {tone: .6, chorus: .3, stereo: .7, cutoff: .6}, lead: {breath: .8, chop: 0, choir: .25, vibrato: .35, vowel: .3, tone: .6, bow: .4}, pad: {cutoff: .3, chorus: .5, attack: .6}, perc: {tone: .4}},
   sections: [
     {name: 'Intro', bars: 8, energy: .22, description: 'Rain on glass: only a few ghost hats and the first koto phrases through a long hall.',
       pages: [0, 1, 2, 3, 0, 1, 2, 3].map((c, b): Bar => ({keys: b >= 1 ? line(KOTO[c]!.filter((_, i) => i % 2 === 0)) : line([[0, KOTO[c]![0]![1] as string, 6, .6]]), pad: line([[0, KR_CHORD[c]!, 15.5, .5]]), drums: hits(RAIN, {closed_hat: .55}), perc: b >= 4 ? hits({shaker: 'g...g...g...g...'}, {shaker: .7}) : undefined})),

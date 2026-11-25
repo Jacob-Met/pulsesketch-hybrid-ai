@@ -515,6 +515,7 @@ export function mountUI(
     instrumentSelect.value = track.instrument;
     penField.hidden = !isKit(track);
     penSelect.value = s.pen;
+    if ([...songSelect.options].some((o) => o.value === s.groove.id)) songSelect.value = s.groove.id;
     knobs.forEach((k, i) => {
       const g = descriptors[i]!, v = g.read();
       k.style.setProperty("--angle", normalize(v, g.min, g.max, g.log) * 270 - 135 + "deg");
