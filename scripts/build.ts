@@ -1,4 +1,5 @@
 import { rm, mkdir, cp, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 const root = resolve(import.meta.dir, '..');
@@ -7,12 +8,17 @@ const allowed = ['PULSE_FIREBASE_API_KEY', 'PULSE_FIREBASE_AUTH_DOMAIN', 'PULSE_
 const config = Object.fromEntries(allowed.map(key => [key, process.env[key] ?? '']));
 await rm(out, {recursive: true, force: true});
 await mkdir(out, {recursive: true});
-const result = await Bun.build({ entrypoints: [resolve(root, 'src/main.ts')], outdir: out, target: 'browser', minify: true, splitting: true, naming: {entry: '[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]', asset: 'assets/[name]-[hash].[ext]'}, define: {__PULSE_CONFIG__: JSON.stringify(config)} });
+// The Hamon audio engine (WASM) is vendored under vendor/hamon-audio. Without it the worker falls back to a small stand-in with the same API.
+const pkg = resolve(root, 'vendor/hamon-audio/hamon_audio_web.js');
+const engine = existsSync(pkg) ? pkg : resolve(root, 'src/audio/standin.ts');
+const enginePlugin = {name: 'hamon-audio', setup(build: {onResolve(options: {filter: RegExp}, cb: () => {path: string}): void}) { build.onResolve({filter: /^hamon-audio-pkg$/}, () => ({path: engine})); }};
+const result = await Bun.build({ entrypoints: [resolve(root, 'src/main.ts'), resolve(root, 'src/audio/worker.ts')], outdir: out, plugins: [enginePlugin], target: 'browser', minify: true, splitting: true, naming: {entry: '[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]', asset: 'assets/[name]-[hash].[ext]'}, define: {__PULSE_CONFIG__: JSON.stringify(config)} });
 if (!result.success) { for (const item of result.logs) console.error(item); process.exit(1); }
 await cp(resolve(root, 'public'), out, {recursive: true});
+if (existsSync(pkg)) await cp(resolve(root, 'vendor/hamon-audio/hamon_audio_web_bg.wasm'), resolve(out, 'hamon_audio_web_bg.wasm'));
 await Bun.write(resolve(out, 'index.html'), (await Bun.file(resolve(root, 'index.html')).text()).replace('<script type="module"', '<script src="/dev-config.js"></script><script type="module"'));
 await Bun.write(resolve(out, 'dev-config.js'), '// Runtime development configuration is served only on loopback.\n');
-const files = (await readdir(out, {recursive:true})).filter(file => file !== 'dev-config.js' && !file.endsWith('.map') && /\.(?:html|js|css|svg|webmanifest)$/.test(file)).map(file => '/' + file.replaceAll('\\', '/')).sort();
+const files = (await readdir(out, {recursive:true})).filter(file => file !== 'dev-config.js' && !file.endsWith('.map') && /\.(?:html|js|css|svg|webmanifest|wasm)$/.test(file)).map(file => '/' + file.replaceAll('\\', '/')).sort();
 const digest = createHash('sha256');
 for (const file of files) digest.update(new Uint8Array(await Bun.file(out+file).arrayBuffer()));
 const version = digest.digest('hex').slice(0, 12);

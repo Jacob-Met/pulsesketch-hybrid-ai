@@ -44,7 +44,7 @@ export function retune(g: Groove, direction: string) {
     if (result > 127) result -= 12;
     return result;
   }
-  for (const id of ['bass', 'synth', 'pad'] as const) {
+  for (const id of ['bass', 'keys', 'lead', 'pad'] as const) {
     for (const step of g.tracks[id].steps) {
       step.note = remap(step.note);
       if (step.notes) step.notes = step.notes.map(remap);
@@ -98,15 +98,17 @@ export function prepareArrangement(g: Groove, prompt: string) {
   retune(section, prompt);
   const shape = chordShape(prompt);
   if (!shape) return section;
-  let previous: number[] = [];
-  for (const step of section.tracks.pad.steps) {
-    if (!step.active) continue;
-    const pc = mod(step.note - tonic(section.key), 12);
-    const degree = scales[section.scale].reduce((best, candidate, i, scale) =>
-      Math.abs(candidate - pc) < Math.abs(scale[best] - pc) ? i : best, 0);
-    previous = voiceChord(section, degree, shape, previous);
-    step.notes = [...previous];
-    step.note = previous[0];
+  for (const id of ['keys', 'pad'] as const) {
+    let previous: number[] = [];
+    for (const step of section.tracks[id].steps) {
+      if (!step.active) continue;
+      const pc = mod(step.note - tonic(section.key), 12);
+      const degree = scales[section.scale].reduce((best, candidate, i, scale) =>
+        Math.abs(candidate - pc) < Math.abs(scale[best] - pc) ? i : best, 0);
+      previous = voiceChord(section, degree, shape, previous);
+      step.notes = [...previous];
+      step.note = previous[0];
+    }
   }
   return section;
 }

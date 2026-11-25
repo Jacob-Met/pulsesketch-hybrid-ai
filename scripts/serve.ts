@@ -19,7 +19,7 @@ const server = Bun.serve({
     if (!filePath.startsWith(root + sep) || pathname.includes('\0')) return new Response('Not found', {status:404});
     const file = Bun.file(filePath);
     if (!await file.exists()) return new Response('Not found', {status:404});
-    const types: Record<string,string> = {'.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.html':'text/html; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
+    const types: Record<string,string> = {'.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.html':'text/html; charset=utf-8','.webmanifest':'application/manifest+json','.wasm':'application/wasm','.svg':'image/svg+xml'};
     return new Response(request.method === 'HEAD' ? null : file, {headers:{'Content-Type':types[extname(filePath)] ?? file.type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options':'nosniff', 'Service-Worker-Allowed':'/'}});
   }
 });

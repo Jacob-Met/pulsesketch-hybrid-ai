@@ -6,24 +6,29 @@ import type {
   MutationKind,
   InferenceMode,
 } from "../types";
-import { TRACK_IDS } from "../types";
+import { HITS, TRACK_IDS } from "../types";
+import { choices, isKit, spec, type ParamSpec } from "../audio/catalog";
 
-const gear = [
-  { key: "cutoff", name: "Cutoff", min: 80, max: 18000, log: true },
-  { key: "resonance", name: "Resonance", min: 0.1, max: 18, log: true },
-  { key: "attack", name: "Attack", min: 0.001, max: 2, log: true },
-  { key: "decay", name: "Decay", min: 0.02, max: 2, log: true },
-  { key: "drive", name: "Drive", min: 0, max: 1, log: false },
-  { key: "swing", name: "Swing", min: 0, max: 0.75, log: false },
-] as const;
-const names = ["Lead synth", "Acid bass", "Drum kit", "Atmos pad"];
-const colors = ["#ff845a", "#d9ed70", "#75c9b3", "#91adea"];
+const names = ["Drums", "Bass", "Keys", "Lead", "Pad", "Perc / FX"];
+const colors = ["#75c9b3", "#d9ed70", "#e7b25c", "#ff845a", "#91adea", "#c79be0"];
 const voiceIcons = [
-  "M1 14L7 4V14L13 4V14L19 4",
-  "M1 10C4 1 7 1 10 10S16 19 20 10",
   "M2 15V9M7 15V4M12 15V7M17 15V2",
+  "M1 10C4 1 7 1 10 10S16 19 20 10",
+  "M2 16V8M6 16V6M10 16V8M14 16V6M18 16V8",
+  "M1 14L7 4V14L13 4V14L19 4",
   "M1 12Q6 3 11 12T21 12M1 8Q6 -1 11 8T21 8",
+  "M3 15A6 6 0 0 1 15 15M6 15A3 3 0 0 1 12 15M10 3V6M4 6L6 8M16 6L14 8",
 ];
+/** One turnable control: an instrument parameter, a mix send, or the global swing. */
+interface Knob { key: string; name: string; min: number; max: number; log: boolean; read(): number; write(v: number): void; text(v: number): string; }
+const unitText = (p: ParamSpec, v: number) =>
+  p.unit === "Hz" ? (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v) + " Hz")
+  : p.unit === "s" ? (v >= 1 ? v.toFixed(2) + " s" : Math.round(v * 1000) + " ms")
+  : p.unit === "ms" ? Math.round(v) + " ms"
+  : p.unit === "st" ? (v > 0 ? "+" : "") + v.toFixed(1) + " st"
+  : p.unit === "cents" ? Math.round(v) + " ¢"
+  : p.unit === "x" ? v.toFixed(2) + "×"
+  : p.max - p.min <= 2 ? Math.round(((v - p.min) / (p.max - p.min)) * 100) + "%" : v.toFixed(1);
 const glyph = (path: string) =>
   '<svg viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
   path +
@@ -76,18 +81,6 @@ const normalize = (v: number, min: number, max: number, log: boolean) =>
       log ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min),
     ),
   );
-const fmt = (key: string, v: number) =>
-  key === "cutoff"
-    ? v >= 1000
-      ? (v / 1000).toFixed(1) + "k"
-      : Math.round(v) + " Hz"
-    : key === "drive" || key === "swing"
-      ? Math.round(v * 100) + "%"
-      : key === "resonance"
-        ? v.toFixed(1)
-        : v >= 1
-          ? v.toFixed(2) + " s"
-          : Math.round(v * 1000) + " ms";
 export function mountUI(
   root: HTMLElement,
   initial: AppState,
@@ -115,14 +108,15 @@ export function mountUI(
     <div class="upper"><section class="panel monitor">${section("Signal monitor", '<div class="seg">' + button("scope", "Scope") + button("fft", "FFT") + "</div>")}
       <div class="screen"><div class="screen-top"><span>● <b id="signal-mode"></b></span><span id="signal-source"></span></div><canvas aria-label="Audio signal display"></canvas><div class="screen-foot"><span id="scope-readout"></span><span id="monitor-bars"></span></div></div></section>
     <section class="panel patch">${section("Patch controls", '<span class="track-tag" id="patch-track"></span>')}
-      <div class="knobs">${gear.map((g, i) => '<div class="dial-unit"><button type="button" role="slider" data-knob="' + i + '" aria-label="' + g.name + '" aria-valuemin="' + g.min + '" aria-valuemax="' + g.max + '"><span class="dial"></span></button><b>' + g.name + "</b><output></output></div>").join("")}</div></section></div>
+      <div class="inst-row"><label class="field"><span>Instrument</span><select id="instrument" aria-label="Instrument for the selected track"></select></label><label class="field" id="pen-field" hidden><span>Place hit</span><select id="pen" aria-label="Drum hit placed by the pads"></select></label></div>
+      <div class="knobs" id="knobs"></div></section></div>
     <section class="panel sequence">${section("Step sequencer", '<span class="sequence-head"><i class="indicator"></i> <b id="counter"></b> / 16</span>')}
     <div class="matrix"><div class="matrix-legend"><span>TRACK</span><div class="ticks">${Array.from({ length: 16 }, (_, i) => "<span>" + String(i + 1).padStart(2, "0") + "</span>").join("")}</div></div>
     ${TRACK_IDS.map((id, t) => `<div class="matrix-row" data-track="${id}" style="--voice:${colors[t]}"><div class="track-settings">${button("focus-" + id, '<span class="voice-icon">' + glyph(voiceIcons[t]) + "</span><b>" + names[t] + "</b>", 'aria-label="Focus ' + names[t] + '"')}${button("mute-" + id, "M", 'aria-label="Mute ' + names[t] + '" class="mute"')}</div><div class="pads">${Array.from({ length: 16 }, (_, i) => '<button aria-label="' + names[t] + " step " + (i + 1) + '" class="pad" data-step="' + i + '"><i></i></button>').join("")}</div></div>`).join("")}</div>
     <div class="seq-foot"><span class="legend-lit"></span> Enabled <span class="legend-dim"></span> Rest <span class="seq-help">Select a track to edit its patch</span><div class="step-length"><label for="volume">Level</label> <input id="volume" type="number" min="0" max="100" aria-label="Track volume percent"> % ${button("solo", "Solo", 'aria-label="Solo focused track"')} <label for="steps">Loop length</label> <input id="steps" type="number" min="1" max="16"></div></div></section>
     <div class="lower"><section class="panel ai-panel">${section("Mutation engine", '<button data-action="airplane" class="flight">' + glyph(marks.plane) + " Airplane mode</button>")}
       <label class="prompt-label" for="prompt">Musical direction</label><div class="prompt-row"><input id="prompt" maxlength="450" placeholder="Make the bassline darker and more syncopated…"><select id="mutation" aria-label="Mutation target"><option value="variation">Variation</option><option value="bass">Bassline</option><option value="drums">Drums</option><option value="chords">Chords</option><option value="patch">Patch</option></select>${button("mutate", "Mutate ↗", 'class="accent"')}</div><div class="ai-foot"><select aria-label="Inference mode" id="mode"><option value="prefer_on_device">Prefer device</option><option value="only_on_device">Device only</option><option value="only_in_cloud">Cloud only</option></select><output id="ai-status"></output></div></section>
-    <section class="panel output-panel">${section("Arrangement & output", button("undo", glyph(marks.undo) + " Undo"))}<div class="file-actions">${button("arrange", "Arrange ↗")}${button("song", "Play song")}${button("critique", "Mix critique")}${button("save", "Save project")}</div><div class="file-actions exports"><span>EXPORT</span>${["wav", "mid", "json"].map((f) => button("export-" + f, "." + f)).join("")}</div><div id="sections"></div></section></div>
+    <section class="panel output-panel">${section("Arrangement & output", button("undo", glyph(marks.undo) + " Undo"))}<div class="file-actions songs"><label class="field"><span>Built-in song</span><select id="song" aria-label="Built-in song">${actions.songs().map((x) => '<option value="' + x.id + '">' + x.name + "</option>").join("")}</select></label>${button("load-song", "Load song")}</div><div class="file-actions">${button("arrange", "Arrange ↗")}${button("song", "Play song")}${button("critique", "Mix critique")}${button("save", "Save project")}</div><div class="file-actions exports"><span>EXPORT</span>${["wav", "mid", "json"].map((f) => button("export-" + f, "." + f)).join("")}</div><div id="sections"></div></section></div>
     <section class="panel keyboard">${section("Performance keys", '<span class="shortcut">Z–M / Q–P</span>')}<div class="piano">${pianoKeys.map((k, i) => '<button class="' + ([1, 3, 6, 8, 10].includes(i % 12) ? "black" : "white") + '" data-note="' + (48 + i) + '" aria-label="' + pitch(48 + i) + '"><span>' + k + "</span></button>").join("")}</div></section>
     <footer><span id="message" role="status"></span><span>PulseSketch / PS–04</span></footer>
   </div>`;
@@ -142,75 +136,54 @@ export function mountUI(
   const pads = rows.map((row) =>
     Array.from(row.querySelectorAll<HTMLButtonElement>(".pad")),
   );
-  const knobs = Array.from(
-    root.querySelectorAll<HTMLButtonElement>("[data-knob]"),
-  );
-  const readKnob = (index: number) => {
-    const key = gear[index].key;
-    return key === "swing"
-      ? state.groove.swing
-      : state.groove.tracks[state.focusedTrack].patch[key];
-  };
-  const writeKnob = (i: number, norm: number) => {
-    const g = gear[i];
-    norm = Math.min(1, Math.max(0, norm));
-    const v = g.log
-      ? g.min * Math.pow(g.max / g.min, norm)
-      : g.min + (g.max - g.min) * norm;
-    if (g.key === "swing") actions.setSwing(v);
-    else actions.setKnob(g.key, v);
-  };
-  knobs.forEach((knob, i) => {
-    let origin = 0,
-      norm = 0;
-    const g = gear[i],
-      current = () => normalize(readKnob(i), g.min, g.max, g.log);
-    knob.addEventListener(
-      "pointerdown",
-      (e) => {
-        knob.setPointerCapture(e.pointerId);
-        origin = e.clientY;
-        norm = current();
-        knob.focus();
-      },
-      opt,
-    );
-    knob.addEventListener(
-      "pointermove",
-      (e) => {
-        if (knob.hasPointerCapture(e.pointerId))
-          writeKnob(i, norm + (origin - e.clientY) / 150);
-      },
-      opt,
-    );
-    knob.addEventListener(
-      "keydown",
-      (e) => {
-        if (
-          [
-            "ArrowUp",
-            "ArrowRight",
-            "ArrowDown",
-            "ArrowLeft",
-            "Home",
-            "End",
-          ].includes(e.key)
-        ) {
-          e.preventDefault();
-          writeKnob(
-            i,
-            e.key === "Home"
-              ? 0
-              : e.key === "End"
-                ? 1
-                : current() +
-                  (["ArrowUp", "ArrowRight"].includes(e.key) ? 0.02 : -0.02),
-          );
-        }
-      },
-      opt,
-    );
-  });
+  const knobBox = el("#knobs"), instrumentSelect = el<HTMLSelectElement>("#instrument"), penSelect = el<HTMLSelectElement>("#pen"), penField = el("#pen-field"), songSelect = el<HTMLSelectElement>("#song");
+  let knobs: HTMLButtonElement[] = [], descriptors: Knob[] = [], knobSignature = "";
+  function describe(): Knob[] {
+    const id = state.focusedTrack, track = state.groove.tracks[id], inst = spec(track.instrument);
+    const list: Knob[] = (inst?.params ?? []).slice(0, 7).map((p) => ({
+      key: "param:" + p.id, name: p.name, min: p.min, max: p.max, log: false,
+      read: () => state.groove.tracks[state.focusedTrack].params[p.id] ?? p.default,
+      write: (v) => actions.setParam(p.id, v), text: (v) => unitText(p, v),
+    }));
+    const send = (key: "reverb" | "delay" | "duck", name: string): Knob => ({
+      key, name, min: 0, max: 1, log: false, read: () => state.groove.tracks[state.focusedTrack][key],
+      write: (v) => actions.setSend(key, v), text: (v) => Math.round(v * 100) + "%",
+    });
+    list.push(send("reverb", "Reverb"), send("delay", "Delay"), send("duck", "Duck"));
+    list.push({ key: "swing", name: "Swing", min: 0, max: 0.75, log: false, read: () => state.groove.swing, write: actions.setSwing, text: (v) => Math.round(v * 100) + "%" });
+    return list;
+  }
+  function wire(knob: HTMLButtonElement, i: number) {
+    let origin = 0, norm = 0;
+    const g = () => descriptors[i]!;
+    const current = () => normalize(g().read(), g().min, g().max, g().log);
+    const write = (n: number) => {
+      const d = g(), t = Math.min(1, Math.max(0, n));
+      d.write(d.log ? d.min * Math.pow(d.max / d.min, t) : d.min + (d.max - d.min) * t);
+    };
+    knob.addEventListener("pointerdown", (e) => { knob.setPointerCapture(e.pointerId); origin = e.clientY; norm = current(); knob.focus(); }, opt);
+    knob.addEventListener("pointermove", (e) => { if (knob.hasPointerCapture(e.pointerId)) write(norm + (origin - e.clientY) / 150); }, opt);
+    knob.addEventListener("keydown", (e) => {
+      if (["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "Home", "End"].includes(e.key)) {
+        e.preventDefault();
+        write(e.key === "Home" ? 0 : e.key === "End" ? 1 : current() + (["ArrowUp", "ArrowRight"].includes(e.key) ? 0.02 : -0.02));
+      }
+    }, opt);
+  }
+  /** Rebuild the dials only when the focused instrument's parameter list changes, so a drag in progress keeps its pointer capture. */
+  function syncKnobs() {
+    const track = state.groove.tracks[state.focusedTrack];
+    const signature = state.focusedTrack + "|" + track.instrument + "|" + (spec(track.instrument)?.params.map((p) => p.id).join(",") ?? "");
+    if (signature === knobSignature) return;
+    knobSignature = signature;
+    descriptors = describe();
+    knobBox.innerHTML = descriptors.map((g, i) => '<div class="dial-unit"><button type="button" role="slider" data-knob="' + i + '" aria-label="' + g.name + '" aria-valuemin="' + g.min + '" aria-valuemax="' + g.max + '"><span class="dial"></span></button><b>' + g.name + "</b><output></output></div>").join("");
+    knobs = Array.from(knobBox.querySelectorAll<HTMLButtonElement>("[data-knob]"));
+    knobs.forEach(wire);
+  }
+  instrumentSelect.onchange = () => actions.setInstrument(state.focusedTrack, instrumentSelect.value);
+  penSelect.innerHTML = HITS.map((h) => '<option value="' + h + '">' + h.replace("_", " ") + "</option>").join("");
+  penSelect.onchange = () => actions.setPen(penSelect.value as (typeof HITS)[number]);
   volume.onchange = () =>
     actions.setVolume(
       state.focusedTrack,
@@ -237,6 +210,7 @@ export function mountUI(
       ),
     arrange: () => actions.arrange(prompt.value),
     song: () => actions.playSong(),
+    "load-song": () => actions.loadSong(songSelect.value),
     critique: actions.critique,
     save: actions.save,
     undo: actions.undo,
@@ -318,7 +292,7 @@ export function mountUI(
         actions.togglePlay();
         return;
       }
-      if (/^[1-4]$/.test(e.key)) {
+      if (/^[1-6]$/.test(e.key)) {
         actions.focusTrack(TRACK_IDS[Number(e.key) - 1]);
         return;
       }
@@ -445,7 +419,7 @@ export function mountUI(
       2,
       "0",
     );
-    for (let t = 0; t < 4; t++) {
+    for (let t = 0; t < TRACK_IDS.length; t++) {
       const active = s.playing
         ? s.step % s.groove.tracks[TRACK_IDS[t]].length
         : -1;
@@ -475,6 +449,10 @@ export function mountUI(
       s.message,
       s.exporting,
       s.canUndo,
+      s.sound.pending,
+      s.sound.cached,
+      s.sound.ready,
+      s.pen,
     ].join("\0");
     if (
       oldGroove === s.groove &&
@@ -505,7 +483,7 @@ export function mountUI(
     act("airplane").setAttribute("aria-pressed", String(s.airplane));
     mode.value = s.mode;
     readout.textContent =
-      s.view === "scope" ? "TIME DOMAIN" : "FREQUENCY DOMAIN";
+      (s.view === "scope" ? "TIME DOMAIN" : "FREQUENCY DOMAIN") + " · " + s.sound.engine.toUpperCase() + (s.sound.pending > 0 ? " · RENDERING " + s.sound.pending : s.sound.ready ? " · " + s.sound.cached + " NOTES READY" : "");
 
     for (const v of ["scope", "fft"])
       act(v).setAttribute("aria-pressed", String(s.view === v));
@@ -524,20 +502,25 @@ export function mountUI(
       pads[index].forEach((p, i) => {
         p.disabled = i >= tr.length;
         p.setAttribute("aria-pressed", String(tr.steps[i].active));
-        p.title = names[index] + " · " + pitch(tr.steps[i].note);
+        p.title = names[index] + " · " + (isKit(tr) ? (tr.steps[i].drums?.join(", ") || "rest") : pitch(tr.steps[i].note));
       });
     });
+    syncKnobs();
+    const options = choices(s.focusedTrack);
+    const optionKey = options.map((o) => o.id).join(",");
+    if (instrumentSelect.dataset.options !== s.focusedTrack + optionKey) {
+      instrumentSelect.dataset.options = s.focusedTrack + optionKey;
+      instrumentSelect.innerHTML = options.map((o) => '<option value="' + o.id + '">' + o.name + "</option>").join("");
+    }
+    instrumentSelect.value = track.instrument;
+    penField.hidden = !isKit(track);
+    penSelect.value = s.pen;
     knobs.forEach((k, i) => {
-      const g = gear[i],
-        v = readKnob(i),
-        f = fmt(g.key, v);
-      k.style.setProperty(
-        "--angle",
-        normalize(v, g.min, g.max, g.log) * 270 - 135 + "deg",
-      );
+      const g = descriptors[i]!, v = g.read();
+      k.style.setProperty("--angle", normalize(v, g.min, g.max, g.log) * 270 - 135 + "deg");
       k.setAttribute("aria-valuenow", String(v));
-      k.setAttribute("aria-valuetext", f);
-      k.parentElement!.querySelector("output")!.textContent = f;
+      k.setAttribute("aria-valuetext", g.text(v));
+      k.parentElement!.querySelector("output")!.textContent = g.text(v);
     });
     ai.textContent = s.ai.busy
       ? "Processing…"

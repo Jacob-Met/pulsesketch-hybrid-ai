@@ -991,3 +991,42 @@ footer span:last-child {
     overflow: hidden;
   }
 }
+.inst-row {
+  display: flex;
+  gap: 8px;
+  margin: 2px 0 8px;
+}
+.field {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.field[hidden] {
+  display: none;
+}
+.field span {
+  font-size: 9px;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+.field select {
+  min-width: 0;
+  background: #17181a;
+  font: 12px var(--mono);
+  border: 1px solid #46484b;
+  padding: 7px 8px;
+  border-radius: 4px;
+}
+.file-actions.songs {
+  align-items: end;
+  margin-bottom: 8px;
+}
+.file-actions.songs .field {
+  flex: 1;
+}
+#knobs.knobs {
+  grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+  row-gap: 8px;
+}

@@ -1,6 +1,6 @@
-import type { AiOptions, AiMetadata, Groove, MutationKind, MutationResult, ArrangementResult, CritiqueResult, Provider } from '../types';
+import type { AiOptions, AiMetadata, Groove, MutationKind, MutationResult, ArrangementResult, CritiqueResult, Provider, TrackId } from '../types';
 import { TRACK_IDS } from '../types';
-import { mutateLocal, arrangeLocal, critiqueLocal, buildArrangement } from './music';
+import { mutateLocal, arrangeLocal, critiqueLocal, buildArrangement, namedPart } from './music';
 import type { MutationPlan, SectionPlan } from './music';
 import { infer } from './route';
 import { prepareArrangement } from './harmony';
@@ -16,7 +16,7 @@ function metadata(start:number,provider:Provider,summary:string,cloudAttempt:boo
 function summary(g:Groove) {
   return {key:g.key,scale:g.scale,bpm:g.bpm,swing:g.swing,tracks:TRACK_IDS.map(id=>{
     const t = g.tracks[id];
-    return {id,volume:t.volume,pan:t.pan,muted:t.muted,solo:t.solo,cutoff:t.patch.cutoff,release:t.patch.release,
+    return {id,volume:t.volume,pan:t.pan,muted:t.muted,solo:t.solo,instrument:t.instrument,params:t.params,
       pattern:t.steps.slice(0,t.length).map(s=>s.active ? (id==='drums' ? s.drums : s.notes ?? s.note) : null)};
   })};
 }
@@ -41,13 +41,20 @@ function degrees(value:unknown):number[] {
   return value.map(v=>number(v,0,13,true));
 }
 function mutationPlan(v:Record<string,unknown>):MutationPlan {
-  return {density:number(v.density,1,16,true), rotation:number(v.rotation,0,15,true), degrees:degrees(v.degrees), brightness:number(v.brightness,0,1)};
+  return {density:number(v.density,1,16,true), rotation:number(v.rotation,0,15,true), degrees:degrees(v.degrees), brightness:number(v.brightness,0,1), ...(TRACK_IDS.includes(v.part as never) ? {part:v.part as TrackId} : {})};
 }
 function sectionPlan(value:unknown):SectionPlan {
   const v = object(value);
-  if (!Array.isArray(v.tracks) || !v.tracks.length || v.tracks.length>4 || !v.tracks.every(t=>TRACK_IDS.includes(t))) throw Error('Invalid tracks');
+  if (!Array.isArray(v.tracks) || !v.tracks.length || v.tracks.length>6 || !v.tracks.every(t=>TRACK_IDS.includes(t))) throw Error('Invalid tracks');
   return {name:string(v.name,40),bars:number(v.bars,1,16,true),energy:number(v.energy,0,1),description:string(v.description,200),
-    tracks:[...new Set(v.tracks)],degrees:degrees(v.degrees)};
+    tracks:[...new Set(v.tracks)],degrees:degrees(v.degrees),...sectionFx(string(v.name,40))};
+}
+function sectionFx(name:string):Pick<SectionPlan,'fx'|'strip'> {
+  if (/drop|chorus|hook/i.test(name)) return {fx:{impact:true,crash:true}};
+  if (/verse|build/i.test(name)) return {fx:{riser:1,fill:true}};
+  if (/bridge|break/i.test(name)) return {fx:{riser:1},strip:true};
+  if (/intro/i.test(name)) return {fx:{fill:true},strip:true};
+  return {fx:{crash:true}};
 }
 function textList(value:unknown) {
   if (!Array.isArray(value) || value.length<1 || value.length>6) throw Error('Invalid response list');
@@ -67,13 +74,13 @@ async function generate<T>(prompt:string,options:AiOptions,live:boolean,parse:(v
 }
 export async function mutateGroove(g:Groove,kind:MutationKind,options:AiOptions):Promise<MutationResult> {
   const start = performance.now();
-  const task = 'Design a '+kind+' mutation for this groove. Return {density:1–16 integer,rotation:0–15 integer,degrees:[0–13 scale degree integers starting at tonic=0],brightness:0–1}.';
+  const task = 'Design a '+kind+' mutation for this groove. Return {part:one of drums,bass,keys,lead,pad,perc,density:1–16 integer,rotation:0–15 integer,degrees:[0–13 scale degree integers starting at tonic=0],brightness:0–1}. If the musician names a part, use it as part.';
   const result = await generate(request(g,options,task),options,true,v=>mutateLocal(g,kind,options.prompt,mutationPlan(v)),()=>mutateLocal(g,kind,options.prompt));
-  return {...metadata(start,result.provider,result.detail+' · '+kind,result.cloudAttempt),groove:result.value};
+  return {...metadata(start,result.provider,result.detail+' · '+(namedPart(options.prompt ?? '') ?? kind),result.cloudAttempt),groove:result.value};
 }
 export async function arrangeGroove(g:Groove,options:AiOptions):Promise<ArrangementResult> {
   const start = performance.now();
-  const task = 'Compose an intro, verse, drop, bridge and outro. Return {title,sections:[{name,bars:1–16 integer,energy:0–1,description,tracks:[one or more of synth,bass,drums,pad],degrees:[countermelody scale degree integers 0–13 starting at tonic=0]}],notes:[short musical directions]}.';
+  const task = 'Compose an intro, verse, drop, bridge and outro. Return {title,sections:[{name,bars:1–16 integer,energy:0–1,description,tracks:[one or more of drums,bass,keys,lead,pad,perc],degrees:[countermelody scale degree integers 0–13 starting at tonic=0]}],notes:[short musical directions]}.';
   const r = await generate(request(g,options,task),options,false,(v,provider)=>{
     if (!Array.isArray(v.sections) || v.sections.length<5 || v.sections.length>8) throw Error('Incomplete arrangement');
     return buildArrangement(prepareArrangement(g,options.prompt ?? ''),string(v.title,100),v.sections.map(sectionPlan),textList(v.notes),provider);
