@@ -10,7 +10,7 @@ const options = {
   messagingSenderId: env.PULSE_FIREBASE_MESSAGING_SENDER_ID, appId: env.PULSE_FIREBASE_APP_ID
 };
 export const configured = Boolean(options.apiKey && options.projectId && options.appId);
-export const cloudEnabled = configured && env.PULSE_ENABLE_CLOUD === 'true';
+export const cloudEnabled = configured && Boolean(env.PULSE_FIREBASE_RECAPTCHA_SITE_KEY) && env.PULSE_ENABLE_CLOUD === 'true';
 let cloudStatus = cloudEnabled ? 'Firebase configured' : 'Local storage';
 export const getFirebaseStatus = () => cloudStatus;
 let appPromise: Promise<FirebaseApp> | undefined;
@@ -43,13 +43,13 @@ async function cloudApp(signal?:AbortSignal) {
       const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import('firebase/app-check');
       signal?.throwIfAborted();
       initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(env.PULSE_FIREBASE_RECAPTCHA_SITE_KEY),
-        isTokenAutoRefreshEnabled: false });
+        isTokenAutoRefreshEnabled: true });
     }
     return app;
   })().catch(error => { cloudAppPromise = undefined; throw error; });
   return cloudAppPromise;
 }
-let modelName = env.PULSE_FIREBASE_MODEL || 'gemini-2.5-flash';
+let modelName = env.PULSE_FIREBASE_MODEL || 'gemini-3.5-flash-lite';
 let configPromise: Promise<void> | undefined;
 async function remoteModel(app: FirebaseApp, signal:AbortSignal) {
   configPromise ??= (async () => {
@@ -81,7 +81,7 @@ export async function firebaseGenerate(prompt: string, mode: Mode, signal: Abort
     mode: sdkMode, onDeviceParams: { createOptions: {signal, expectedInputs: [{type:'text',languages:['en']}], expectedOutputs: [{type:'text',languages:['en']}]} },
     inCloudParams: { model: selectedModel,
       generationConfig: { responseMimeType: 'application/json', temperature: .65, maxOutputTokens: 4096 } }
-  }, { timeout: 14000 });
+  }, { timeout: 45000 });
   signal.throwIfAborted();
   const { response } = await model.generateContent(prompt, { signal });
   signal.throwIfAborted();

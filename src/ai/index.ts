@@ -73,7 +73,7 @@ export async function mutateGroove(g:Groove,kind:MutationKind,options:AiOptions)
 }
 export async function arrangeGroove(g:Groove,options:AiOptions):Promise<ArrangementResult> {
   const start = performance.now();
-  const task = 'Compose an intro, verse, drop, bridge and outro. Return {title,sections:[{name,bars:1–16 integer,energy:0–1,description,tracks:[one or more of synth,bass,drums,pad],degrees:[countermelody scale degree integers 0–13 starting at tonic=0]}],notes:[short musical directions]}.';
+  const task = 'Compose exactly five sections: Intro, Verse, Drop, Bridge and Outro. Each degrees array must contain 1 to 8 integers. Return {title,sections:[{name,bars:1–16 integer,energy:0–1,description,tracks:[one or more of synth,bass,drums,pad],degrees:[countermelody scale degree integers 0–13 starting at tonic=0]}],notes:[short musical directions]}.';
   const r = await generate(request(g,options,task),options,false,(v,provider)=>{
     if (!Array.isArray(v.sections) || v.sections.length<5 || v.sections.length>8) throw Error('Incomplete arrangement');
     return buildArrangement(prepareArrangement(g,options.prompt ?? ''),string(v.title,100),v.sections.map(sectionPlan),textList(v.notes),provider);

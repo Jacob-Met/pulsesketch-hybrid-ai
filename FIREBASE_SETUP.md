@@ -30,4 +30,4 @@ On a configured project, choose Cloud only and Arrange. Confirm actual Cloud Gem
 
 Enable airplane mode, disconnect network and mutate while playing. Record actual model/device/provider, network state and latency distribution. Only claim Nano after compatible hardware and an installed model respond.
 
-Portable tests use the official SDK with intercepted transport, without billed inference. They verify supported APIs, payload parsing, cancellation and fallback. Real cloud responses, App Check enforcement, Firestore, Android installation and Nano remain separate unverified gates in VERIFICATION.md.
+Portable tests use the official SDK with intercepted transport, without billed inference. They verify supported APIs, payload parsing, cancellation and fallback. See LIVE_VERIFICATION.md for the hosted browser results. A successful token exchange does not by itself establish the shared project’s enforcement policy. Physical Android installation and Nano inference were not tested.

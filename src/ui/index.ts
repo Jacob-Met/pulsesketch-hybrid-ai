@@ -17,7 +17,7 @@ const gear = [
   { key: "swing", name: "Swing", min: 0, max: 0.75, log: false },
 ] as const;
 const names = ["Lead synth", "Acid bass", "Drum kit", "Atmos pad"];
-const colors = ["#ff845a", "#d9ed70", "#75c9b3", "#91adea"];
+const colors = ["#ffae64", "#5ee1df", "#55e7a0", "#b2a8ff"];
 const voiceIcons = [
   "M1 14L7 4V14L13 4V14L19 4",
   "M1 10C4 1 7 1 10 10S16 19 20 10",
@@ -109,21 +109,21 @@ export function mountUI(
   root.innerHTML = `
   <div class="instrument">
     <header class="mast"><div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PulseSketch<span class="brand-dot">.</span></div>
-      <div class="mast-sub">Hybrid groove instrument</div><div class="mast-end"><span class="led"></span><span id="online-label"></span></div></header>
-    <div class="session"><div><div class="eyebrow"><i></i> CURRENT SESSION</div><h1 id="groove-name"></h1></div>
+      <div class="mast-sub">PS—04　 /　 POLYMETRIC GROOVE INSTRUMENT</div><div class="mast-end"><span class="led"></span><span id="online-label"></span></div></header>
+    <div class="session"><div><div class="eyebrow"><i></i> SESSION　01　 /　 LIVE PATCH</div><h1 id="groove-name"></h1><p class="quickstart">Press Play to hear the loop. Tap a step to rewrite it.</p></div>
       <div class="transport">${button("play", glyph(marks.play) + "<b>Play</b>", 'class="play" aria-keyshortcuts="Space"')}<div class="tempo"><label for="bpm">TEMPO</label><div><input type="number" min="60" max="180" id="bpm" aria-label="Tempo in BPM"><span>BPM</span></div></div><div class="tonal"><small>TONALITY</small><strong id="tonality"></strong></div></div></div>
-    <div class="upper"><section class="panel monitor">${section("Signal monitor", '<div class="seg">' + button("scope", "Scope") + button("fft", "FFT") + "</div>")}
+    <div class="upper"><section class="panel monitor">${section("01　Stereo telemetry", '<div class="seg">' + button("scope", "Scope") + button("fft", "FFT") + "</div>")}
       <div class="screen"><div class="screen-top"><span>● <b id="signal-mode"></b></span><span id="signal-source"></span></div><canvas aria-label="Audio signal display"></canvas><div class="screen-foot"><span id="scope-readout"></span><span id="monitor-bars"></span></div></div></section>
-    <section class="panel patch">${section("Patch controls", '<span class="track-tag" id="patch-track"></span>')}
-      <div class="knobs">${gear.map((g, i) => '<div class="dial-unit"><button type="button" role="slider" data-knob="' + i + '" aria-label="' + g.name + '" aria-valuemin="' + g.min + '" aria-valuemax="' + g.max + '"><span class="dial"></span></button><b>' + g.name + "</b><output></output></div>").join("")}</div></section></div>
-    <section class="panel sequence">${section("Step sequencer", '<span class="sequence-head"><i class="indicator"></i> <b id="counter"></b> / 16</span>')}
+    <section class="panel patch">${section("02　Voice architecture", '<span class="track-tag" id="patch-track"></span>')}
+      <div class="knobs">${gear.map((g, i) => '<div class="dial-unit"><button type="button" role="slider" data-knob="' + i + '" aria-label="' + g.name + '" aria-valuemin="' + g.min + '" aria-valuemax="' + g.max + '"><span class="dial"></span><svg class="encoder" viewBox="0 0 100 100" aria-hidden="true"><circle class="ticks-ring" cx="50" cy="50" r="48"/><path class="arc-bed" d="M20.3 79.7 A42 42 0 1 1 79.7 79.7"/><path class="arc-value" pathLength="100" d="M20.3 79.7 A42 42 0 1 1 79.7 79.7"/></svg></button><b>' + g.name + "</b><output></output></div>").join("")}</div></section></div>
+    <section class="panel sequence">${section("03　Pattern matrix", '<span class="sequence-head"><i class="indicator"></i> <b id="counter"></b> / 16</span>')}
     <div class="matrix"><div class="matrix-legend"><span>TRACK</span><div class="ticks">${Array.from({ length: 16 }, (_, i) => "<span>" + String(i + 1).padStart(2, "0") + "</span>").join("")}</div></div>
     ${TRACK_IDS.map((id, t) => `<div class="matrix-row" data-track="${id}" style="--voice:${colors[t]}"><div class="track-settings">${button("focus-" + id, '<span class="voice-icon">' + glyph(voiceIcons[t]) + "</span><b>" + names[t] + "</b>", 'aria-label="Focus ' + names[t] + '"')}${button("mute-" + id, "M", 'aria-label="Mute ' + names[t] + '" class="mute"')}</div><div class="pads">${Array.from({ length: 16 }, (_, i) => '<button aria-label="' + names[t] + " step " + (i + 1) + '" class="pad" data-step="' + i + '"><i></i></button>').join("")}</div></div>`).join("")}</div>
-    <div class="seq-foot"><span class="legend-lit"></span> Enabled <span class="legend-dim"></span> Rest <span class="seq-help">Select a track to edit its patch</span><div class="step-length"><label for="volume">Level</label> <input id="volume" type="number" min="0" max="100" aria-label="Track volume percent"> % ${button("solo", "Solo", 'aria-label="Solo focused track"')} <label for="steps">Loop length</label> <input id="steps" type="number" min="1" max="16"></div></div></section>
-    <div class="lower"><section class="panel ai-panel">${section("Mutation engine", '<button data-action="airplane" class="flight">' + glyph(marks.plane) + " Airplane mode</button>")}
-      <label class="prompt-label" for="prompt">Musical direction</label><div class="prompt-row"><input id="prompt" maxlength="450" placeholder="Make the bassline darker and more syncopated…"><select id="mutation" aria-label="Mutation target"><option value="variation">Variation</option><option value="bass">Bassline</option><option value="drums">Drums</option><option value="chords">Chords</option><option value="patch">Patch</option></select>${button("mutate", "Mutate ↗", 'class="accent"')}</div><div class="ai-foot"><select aria-label="Inference mode" id="mode"><option value="prefer_on_device">Prefer device</option><option value="only_on_device">Device only</option><option value="only_in_cloud">Cloud only</option></select><output id="ai-status"></output></div></section>
-    <section class="panel output-panel">${section("Arrangement & output", button("undo", glyph(marks.undo) + " Undo"))}<div class="file-actions">${button("arrange", "Arrange ↗")}${button("song", "Play song")}${button("critique", "Mix critique")}${button("save", "Save project")}</div><div class="file-actions exports"><span>EXPORT</span>${["wav", "mid", "json"].map((f) => button("export-" + f, "." + f)).join("")}</div><div id="sections"></div></section></div>
-    <section class="panel keyboard">${section("Performance keys", '<span class="shortcut">Z–M / Q–P</span>')}<div class="piano">${pianoKeys.map((k, i) => '<button class="' + ([1, 3, 6, 8, 10].includes(i % 12) ? "black" : "white") + '" data-note="' + (48 + i) + '" aria-label="' + pitch(48 + i) + '"><span>' + k + "</span></button>").join("")}</div></section>
+    <div class="seq-foot"><span class="legend-lit"></span> Enabled <span class="legend-dim"></span> Rest <span class="seq-help">Strike higher for louder steps</span><div class="step-length"><label for="volume">Level</label> <input id="volume" type="number" min="0" max="100" aria-label="Track volume percent"> % ${button("solo", "Solo", 'aria-label="Solo focused track"')} <label for="steps">Loop length</label> <input id="steps" type="number" min="1" max="16"></div></div></section>
+    <div class="lower"><section class="panel ai-panel">${section("04　Hybrid AI arranger", '<button data-action="airplane" class="flight">' + glyph(marks.plane) + " Airplane mode</button>")}
+      <label class="prompt-label" for="prompt">Musical direction · try a bassline or a five-part song</label><div class="prompt-row"><input id="prompt" maxlength="450" placeholder="Make the bassline darker and more syncopated…"><select id="mutation" aria-label="Mutation target"><option value="variation">Variation</option><option value="bass">Bassline</option><option value="drums">Drums</option><option value="chords">Chords</option><option value="patch">Patch</option></select>${button("mutate", "Mutate ↗", 'class="accent"')}</div><div class="ai-foot"><select aria-label="Inference mode" id="mode"><option value="prefer_on_device">Prefer device</option><option value="only_on_device">Device only</option><option value="only_in_cloud">Cloud only</option></select><output id="ai-status"></output></div></section>
+    <section class="panel output-panel">${section("05　Song desk", button("undo", glyph(marks.undo) + " Undo"))}<div class="file-actions">${button("arrange", "Arrange ↗")}${button("song", "Play song")}${button("critique", "Mix critique")}${button("save", "Save project")}</div><div class="file-actions exports"><span>EXPORT</span>${["wav", "mid", "json"].map((f) => button("export-" + f, "." + f)).join("")}</div><div id="sections"></div></section></div>
+    <section class="panel keyboard">${section("06　Performance keys", '<span class="shortcut">Z–M / Q–P</span>')}<div class="piano">${pianoKeys.map((k, i) => '<button class="' + ([1, 3, 6, 8, 10].includes(i % 12) ? "black" : "white") + '" data-note="' + (48 + i) + '" aria-label="' + pitch(48 + i) + '"><span>' + k + "</span></button>").join("")}</div></section>
     <footer><span id="message" role="status"></span><span>PulseSketch / PS–04</span></footer>
   </div>`;
   const el = <T extends HTMLElement = HTMLElement>(s: string) =>
@@ -247,6 +247,8 @@ export function mountUI(
   }
   for (const f of ["wav", "mid", "json"] as const)
     commands["export-" + f] = () => actions.exportFile(f);
+  const strikes = new WeakMap<Element,number>();
+  root.addEventListener("pointerdown", e=>{const pad=(e.target as Element).closest(".pad");if(!pad)return;const rect=pad.getBoundingClientRect();strikes.set(pad,e.pointerType!=="mouse" && e.pressure>0 && e.pressure!==.5 ? e.pressure : 1-.78*(e.clientY-rect.top)/rect.height);},opt);
   root.addEventListener(
     "click",
     (e) => {
@@ -256,7 +258,7 @@ export function mountUI(
       else if (b.dataset.step !== undefined)
         actions.toggleStep(
           b.closest<HTMLElement>("[data-track]")!.dataset.track as TrackId,
-          Number(b.dataset.step),
+          Number(b.dataset.step), e.detail ? strikes.get(b) : undefined,
         );
       else if (b.dataset.section)
         actions.selectSection(Number(b.dataset.section));
@@ -364,9 +366,9 @@ export function mountUI(
           ? "PATTERN PREVIEW"
           : "INPUT IDLE";
       source.textContent = live
-        ? "MASTER / OUT"
+        ? "L + R　/　MASTER"
         : names[TRACK_IDS.indexOf(state.focusedTrack)].toUpperCase();
-      bars.textContent = live ? "MONITORING" : "STANDBY";
+      bars.textContent = live ? "FFT　/　PHASE" : "STANDBY";
     }
     lastLive = live;
     previewDirty = false;
@@ -381,27 +383,17 @@ export function mountUI(
         samples = new Uint8Array(analyser.fftSize);
         freq = new Uint8Array(analyser.frequencyBinCount);
       }
-      if (state.view === "scope") {
-        analyser.getByteTimeDomainData(samples);
-        const len = Math.min(samples.length, 700);
-        for (let i = 0; i < len; i++) {
-          const x = (i * w) / (len - 1),
-            y = h * (0.5 + (samples[i] - 128) / 160);
-          if (!i) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      } else {
-        analyser.getByteFrequencyData(freq);
-        for (let i = 0; i < 64; i++) {
-          const bin = Math.min(
-            freq.length - 1,
-            Math.floor(Math.pow(freq.length, i / 64)),
-          );
-          const mag = (h * freq[bin]) / 255;
-          ctx.fillRect((i * w) / 64, h - mag, Math.max(1, w / 64 - 2), mag);
-        }
+      const wide = state.view === 'scope' ? .70 : .34;
+      const traceWidth=w*wide, ringX=w-25, spectrumWidth=Math.max(12,w-traceWidth-60);
+      const stereo=actions.getStereo();
+      for (let ch=0;ch<stereo.length;ch++) {
+        stereo[ch].getByteTimeDomainData(samples);ctx.beginPath();
+        ctx.strokeStyle=ch?'#66d8ec':'#a8ffcb';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=4;
+        for(let i=0;i<420;i++){const x=i*traceWidth/420,y=h*((ch?.72:.27)+(samples[i]-128)/235);if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
       }
+      ctx.shadowBlur=0; analyser.getByteFrequencyData(freq);
+      for(let i=0;i<28;i++){const v=freq[Math.floor(1.28**i)]/255, bh=Math.max(1,h*.82*v);ctx.fillStyle=`hsl(${150-i*2} 72% ${45+v*21}%)`;ctx.fillRect(traceWidth+6+i*spectrumWidth/28,h-bh,Math.max(1,spectrumWidth/28-2),bh);}
+      ctx.lineWidth=3;ctx.beginPath();ctx.strokeStyle='#24433e';ctx.arc(ringX,h/2,16,0,2*Math.PI);ctx.stroke();ctx.beginPath();ctx.strokeStyle='#ffb974';ctx.arc(ringX,h/2,16,-Math.PI/2,-Math.PI/2+(state.step%16+1)*Math.PI/8);ctx.stroke();ctx.fillStyle='#dfefe4';ctx.font='10px monospace';ctx.textAlign='center';ctx.fillText(String((state.step%16)+1).padStart(2,'0'),ringX,h/2+3);ctx.textAlign='start';
     } else if (state.view === "scope") {
       const track = state.groove.tracks[state.focusedTrack];
       for (let i = 0; i <= w; i += 2) {
@@ -449,7 +441,7 @@ export function mountUI(
       const active = s.playing
         ? s.step % s.groove.tracks[TRACK_IDS[t]].length
         : -1;
-      pads[t].forEach((p, i) => p.classList.toggle("current", i === active));
+      pads[t].forEach((p,i)=>{p.classList.toggle("current", i===active);p.classList.toggle("afterglow",active>=0 && i===(active+s.groove.tracks[TRACK_IDS[t]].length-1)%s.groove.tracks[TRACK_IDS[t]].length);});
     }
   };
   // The transport updates a single mutable AppState. Track references and the small
@@ -522,7 +514,7 @@ export function mountUI(
         String(id === s.focusedTrack),
       );
       pads[index].forEach((p, i) => {
-        p.disabled = i >= tr.length;
+        p.disabled = i >= tr.length; p.classList.toggle("loop-end",i===tr.length-1);p.style.setProperty("--velocity",String(tr.steps[i].velocity));
         p.setAttribute("aria-pressed", String(tr.steps[i].active));
         p.title = names[index] + " · " + pitch(tr.steps[i].note);
       });
@@ -531,6 +523,7 @@ export function mountUI(
       const g = gear[i],
         v = readKnob(i),
         f = fmt(g.key, v);
+      k.querySelector(".arc-value")!.setAttribute("stroke-dasharray", `${normalize(v,g.min,g.max,g.log)*100} 100`);
       k.style.setProperty(
         "--angle",
         normalize(v, g.min, g.max, g.log) * 270 - 135 + "deg",

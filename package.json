@@ -7,7 +7,7 @@
     "dev": "bun scripts/serve.ts",
     "build": "bun scripts/build.ts",
     "serve": "bun scripts/serve.ts",
-    "typecheck": "bunx tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test": "bun test",
     "verify": "bun tests/verify.mjs"
   },

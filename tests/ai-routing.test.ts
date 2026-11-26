@@ -68,7 +68,9 @@ test('native callbacks correlate by request ID and browser model sessions are re
 });
 test('actual Firebase SDK handles intercepted cloud response and rejects malformed plan without live calls',()=>{
   const program = `
-    globalThis.__PULSE_CONFIG__={PULSE_FIREBASE_API_KEY:'integration-fixture',PULSE_FIREBASE_APP_ID:'1:123:web:test',PULSE_FIREBASE_PROJECT_ID:'demo-pulse',PULSE_ENABLE_CLOUD:'true'};
+    const {mock}=await import('bun:test');
+    globalThis.__PULSE_CONFIG__={PULSE_FIREBASE_API_KEY:'integration-fixture',PULSE_FIREBASE_APP_ID:'1:123:web:test',PULSE_FIREBASE_PROJECT_ID:'demo-pulse',PULSE_ENABLE_CLOUD:'true',PULSE_FIREBASE_RECAPTCHA_SITE_KEY:'fixture'};
+    mock.module('firebase/app-check',()=>({initializeAppCheck:()=>{},ReCaptchaEnterpriseProvider:class {}}));
     const requests=[];
     let invalid=false;
     let entered; const started=new Promise(resolve=>{entered=resolve});
@@ -152,7 +154,8 @@ test('an arrangement direction changes playable counterline and channel dynamics
 test('Firestore serializes a project’s writes, skips cancelled snapshots, and recovers after failures',()=>{
   const program = `
     import {mock} from 'bun:test';
-    globalThis.__PULSE_CONFIG__={PULSE_FIREBASE_API_KEY:'fixture',PULSE_FIREBASE_APP_ID:'demo',PULSE_FIREBASE_PROJECT_ID:'demo',PULSE_ENABLE_CLOUD:'true'};
+    globalThis.__PULSE_CONFIG__={PULSE_FIREBASE_API_KEY:'fixture',PULSE_FIREBASE_APP_ID:'demo',PULSE_FIREBASE_PROJECT_ID:'demo',PULSE_ENABLE_CLOUD:'true',PULSE_FIREBASE_RECAPTCHA_SITE_KEY:'fixture'};
+    mock.module('firebase/app-check',()=>({initializeAppCheck:()=>{},ReCaptchaEnterpriseProvider:class {}}));
     const first=Promise.withResolvers(), entered=Promise.withResolvers(), events=[];
     mock.module('firebase/app',()=>({initializeApp:()=>({})}));
     mock.module('firebase/auth',()=>({getAuth:()=>({currentUser:{uid:'owner'},authStateReady:async()=>{}}),signInAnonymously:async()=>{throw Error('unexpected sign-in')}}));

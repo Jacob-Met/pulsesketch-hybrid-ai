@@ -85,7 +85,7 @@ async function route(prompt:string, options:AiOptions, live:boolean, signal:Abor
   if (live && options.mode === 'prefer_on_device') return {reason:'Live device model unavailable',cloudAttempt:false};
   if (!cloudEnabled) return {reason:'Cloud disabled or unconfigured',cloudAttempt:false};
   try {
-    const reply = await deadline(16000, signal, signal => firebaseGenerate(prompt,options.mode,signal));
+    const reply = await deadline(55000, signal, signal => firebaseGenerate(prompt,options.mode,signal));
     return {reply,reason:'',cloudAttempt:reply.provider === 'cloud'};
   } catch { return {reason:'Cloud request failed or timed out',cloudAttempt:true}; }
 }

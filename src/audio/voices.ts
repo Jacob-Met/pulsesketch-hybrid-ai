@@ -20,6 +20,9 @@ export function createRack(ctx: Ctx) {
   }
   safety.curve = transfer;
   mix.connect(comp).connect(safety).connect(analyser).connect(output).connect(ctx.destination);
+  const splitter = ctx.createChannelSplitter(2);
+  const stereo = [ctx.createAnalyser(), ctx.createAnalyser()];
+  safety.connect(splitter); stereo.forEach((node,i)=>splitter.connect(node,i));
   const stats = {activeVoices: 0, peakVoices: 0, endedVoices: 0};
   const delay = ctx.createDelay(.06);
   delay.delayTime.value = .016;
@@ -149,11 +152,11 @@ export function createRack(ctx: Ctx) {
       case 'rim': tone(870, 610, .014, .045, .32, 'triangle'); tone(1540, 1190, .012, .031, .18); break;
     }
   }
-  return {analyser, pitched, drum, stats, disconnect() {
+  return {analyser, stereo, pitched, drum, stats, disconnect() {
     const end = ctx.currentTime + .012;
     output.gain.setValueAtTime(1, ctx.currentTime);
     output.gain.linearRampToValueAtTime(0, end);
-    mod.onended = () => {analyser.disconnect(); output.disconnect();};
+    mod.onended = () => {splitter.disconnect(); stereo.forEach(n=>n.disconnect()); analyser.disconnect(); output.disconnect();};
     mod.stop(end);
   }};
 }

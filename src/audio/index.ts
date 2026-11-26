@@ -82,6 +82,7 @@ export function createAudioEngine(onStep?: (step: number, time: number) => void)
       else held.set(note, instruments.pitched(track, note, velocity, t));
     },
     noteOff,
+    getStereo: () => rack?.stereo ?? [],
     getAnalyser: () => rack?.analyser ?? null,
     getMetrics: () => ({...metrics, ...(rack?.stats ?? {activeVoices: 0, peakVoices: 0, endedVoices: 0})}),
     dispose() {stop(); if (ctx && ctx.state !== 'closed') void ctx.close(); ctx = null;}

@@ -19,7 +19,7 @@ export interface AiStatus extends AiMetadata { busy: boolean; }
 export interface AppState { groove: Groove; playing: boolean; songPlaying: boolean; step: number; focusedTrack: TrackId; mode: InferenceMode; airplane: boolean; ai: AiStatus; arrangement: Arrangement | null; activeSection: number; view: 'scope' | 'fft'; message: string; firebaseStatus: string; exporting: boolean; canUndo: boolean; }
 export interface UIActions {
   togglePlay(): void; playSong(): void; setBpm(value: number): void; setSwing(value: number): void;
-  focusTrack(id: TrackId): void; toggleStep(id: TrackId, index: number): void;
+  focusTrack(id: TrackId): void; toggleStep(id: TrackId, index: number, velocity?:number): void;
   setKnob(key: keyof Patch, value: number): void; toggleMute(id: TrackId): void; toggleSolo(id: TrackId): void;
   setVolume(id: TrackId, value: number): void; setLength(id: TrackId, value: number): void;
   noteOn(note: number): void; noteOff(note: number): void;
@@ -27,5 +27,5 @@ export interface UIActions {
   setMode(mode: InferenceMode): void; setAirplane(value: boolean): void;
   exportFile(format: 'wav' | 'mid' | 'json'): void; save(): void; reset(): void; undo(): void;
   setView(view: 'scope' | 'fft'): void; selectSection(index: number): void;
-  getAnalyser(): AnalyserNode | null;
+  getStereo(): AnalyserNode[]; getAnalyser(): AnalyserNode | null;
 }

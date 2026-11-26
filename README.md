@@ -37,6 +37,6 @@ bun run verify
 
 Install Chromium with `bunx playwright install chromium` or set PULSE_CHROMIUM_EXECUTABLE. QA starts a local server, blocks external traffic, tests controls/playback, analyzes rendered WAV and captures desktop 1920×1080/mobile 390×844 evidence in media/.
 
-**Source candidate:** compilation, portable tests and build run here. This environment blocks Chromium's local singleton socket and rejects escalation. Actual screenshots/PCM measurements have not been obtained. The v1 release gate remains pending; see [VERIFICATION.md](VERIFICATION.md).
+**Play the live instrument:** https://hamon-pulsesketch.web.app/ . Browser checks and cloud results are in [LIVE_VERIFICATION.md](LIVE_VERIFICATION.md). The original candidate ledger is retained as historical evidence.
 
-[android/README.md](android/README.md) covers the Kotlin shell, Nano readiness and export picker. Android build/install/inference is device-unverified. [ARCHITECTURE.md](ARCHITECTURE.md) documents contracts; [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md) is the demo draft. Nothing is publicly deployed/submitted. Original SPEC.md and Apache-2.0 LICENSE are unchanged.
+[android/README.md](android/README.md) covers the Kotlin shell, model readiness and export picker. Physical-device Android inference is not verified. [ARCHITECTURE.md](ARCHITECTURE.md) documents the contracts. License: Apache-2.0.

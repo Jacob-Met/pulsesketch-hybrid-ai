@@ -47,7 +47,7 @@ const actions:UIActions={
  setBpm(value){if(Number.isFinite(value))edit(g=>{g.bpm=Math.round(Math.max(60,Math.min(180,value)));});},
  setSwing(value){if(Number.isFinite(value))edit(g=>{g.swing=Math.max(0,Math.min(.75,value));});},
  focusTrack(id){state.focusedTrack=id;refresh();},
- toggleStep(id,index){if(index>=0&&index<16)edit(g=>{const s=g.tracks[id].steps[index];s.active=!s.active;if(id==='drums'&&s.active&&!s.drums?.length)s.drums=[index%4===0?'kick':'closedHat'];});},
+ toggleStep(id,index,velocity){if(index>=0&&index<16)edit(g=>{const s=g.tracks[id].steps[index];s.active=!s.active;if(s.active && velocity!==undefined)s.velocity=Math.max(.12,Math.min(1,velocity));if(id==='drums'&&s.active&&!s.drums?.length)s.drums=[index%4===0?'kick':'closedHat'];});},
  setKnob(key,value){const limit=limits[key];if(!limit||!Number.isFinite(value))return;const now=performance.now(),remember=lastKnob!==key||now-lastKnobAt>500;lastKnob=key;lastKnobAt=now;edit(g=>{(g.tracks[state.focusedTrack].patch as unknown as Record<string,unknown>)[key]=Math.max(limit[0],Math.min(limit[1],value));},undefined,remember);},
  toggleMute(id){edit(g=>{g.tracks[id].muted=!g.tracks[id].muted;});},toggleSolo(id){edit(g=>{g.tracks[id].solo=!g.tracks[id].solo;});},
  setVolume(id,value){if(Number.isFinite(value))edit(g=>{g.tracks[id].volume=Math.max(0,Math.min(1,value));});},
@@ -62,6 +62,7 @@ const actions:UIActions={
  undo(){const previous=history.pop();if(!previous)return;cancelPending();state.groove=previous.groove;state.arrangement=previous.arrangement;state.canUndo=history.length>0;state.activeSection=-1;changed('Previous idea restored.');},
  setView(view){state.view=view;refresh();},
  selectSection(index){const section=state.arrangement?.sections[index];if(!section)return;checkpoint();state.groove=structuredClone(section.groove);state.activeSection=index;changed(`${section.name} · ${section.bars} bars · ${section.description}`);},
+ getStereo(){return engine.getStereo();},
  getAnalyser(){return engine.getAnalyser();}
 };
 const root=document.getElementById('app');if(!root)throw new Error('PulseSketch mount element is missing.');
@@ -70,4 +71,4 @@ if('serviceWorker'in navigator&&!new URLSearchParams(location.search).has('qa'))
 window.addEventListener('pagehide',event=>{transportOperation++;cancelPending();clearTimeout(persistTimer);try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,groove:state.groove,arrangement:state.arrangement}));}catch{}engine.dispose();state.playing=false;state.songPlaying=false;state.step=-1;if(event.persisted)ui?.update(state);else ui?.destroy();});
 window.addEventListener('pageshow',event=>{if(event.persisted){engine.updateGroove(state.groove);refresh();}});
 window.addEventListener('offline',()=>{state.message='Connection lost. The local engine keeps playing.';refresh();});
-if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)||new URLSearchParams(location.search).get('qa')==='1')Object.assign(window,{__pulse:{getState:()=>structuredClone(state),actions,renderWav:(groove:Groove=state.groove,options?:Parameters<typeof renderWav>[1])=>renderWav(groove,options),renderMidi:(groove:Groove=state.groove,options?:Parameters<typeof renderMidi>[1])=>renderMidi(groove,options),mutateGroove,arrangeGroove,critiqueMix,getMetrics:()=>engine.getMetrics()}});
+if(['localhost','127.0.0.1','[::1]'].includes(location.hostname))Object.assign(window,{__pulse:{getState:()=>structuredClone(state),actions,renderWav:(groove:Groove=state.groove,options?:Parameters<typeof renderWav>[1])=>renderWav(groove,options),renderMidi:(groove:Groove=state.groove,options?:Parameters<typeof renderMidi>[1])=>renderMidi(groove,options),mutateGroove,arrangeGroove,critiqueMix,getMetrics:()=>engine.getMetrics()}});
