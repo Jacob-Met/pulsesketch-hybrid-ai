@@ -121,7 +121,7 @@ export function mountUI(
     ${TRACK_IDS.map((id, t) => `<div class="matrix-row" data-track="${id}" style="--voice:${colors[t]}"><div class="track-settings">${button("focus-" + id, '<span class="voice-icon">' + glyph(voiceIcons[t]) + "</span><b>" + names[t] + "</b>", 'aria-label="Focus ' + names[t] + '"')}${button("mute-" + id, "M", 'aria-label="Mute ' + names[t] + '" class="mute"')}</div><div class="pads">${Array.from({ length: 16 }, (_, i) => '<button aria-label="' + names[t] + " step " + (i + 1) + '" class="pad" data-step="' + i + '"><i></i></button>').join("")}</div></div>`).join("")}</div>
     <div class="seq-foot"><span class="legend-lit"></span> Enabled <span class="legend-dim"></span> Rest <span class="seq-help">Strike higher for louder steps</span><div class="step-length"><label for="volume">Level</label> <input id="volume" type="number" min="0" max="100" aria-label="Track volume percent"> % ${button("solo", "Solo", 'aria-label="Solo focused track"')} <label for="steps">Loop length</label> <input id="steps" type="number" min="1" max="16"></div></div></section>
     <div class="lower"><section class="panel ai-panel">${section("04　Hybrid AI arranger", '<button data-action="airplane" class="flight">' + glyph(marks.plane) + " Airplane mode</button>")}
-      <label class="prompt-label" for="prompt">Musical direction · try a bassline or a five-part song</label><div class="prompt-row"><input id="prompt" maxlength="450" placeholder="Make the bassline darker and more syncopated…"><select id="mutation" aria-label="Mutation target"><option value="variation">Variation</option><option value="bass">Bassline</option><option value="drums">Drums</option><option value="chords">Chords</option><option value="patch">Patch</option></select>${button("mutate", "Mutate ↗", 'class="accent"')}</div><div class="ai-foot"><select aria-label="Inference mode" id="mode"><option value="prefer_on_device">Prefer device</option><option value="only_on_device">Device only</option><option value="only_in_cloud">Cloud only</option></select><output id="ai-status"></output></div></section>
+      <label class="prompt-label" for="prompt">Musical direction · try a bassline or a five-part song</label><div class="prompt-row"><input id="prompt" maxlength="450" placeholder="Make the bassline darker and more syncopated…"><select id="mutation" aria-label="Mutation target"><option value="variation">Variation</option><option value="bass">Bassline</option><option value="drums">Drums</option><option value="chords">Chords</option><option value="patch">Patch</option></select>${button("mutate", "Mutate ↗", 'class="accent"')}</div><div class="ai-foot"><select aria-label="Inference mode" id="mode"><option value="prefer_on_device">Auto hybrid</option><option value="only_on_device">Device only</option><option value="only_in_cloud">Cloud only</option></select><output id="ai-status" aria-label="Last AI result"></output></div><p id="ai-route-hint" class="ai-route-hint"></p></section>
     <section class="panel output-panel">${section("05　Song desk", button("undo", glyph(marks.undo) + " Undo"))}<div class="file-actions">${button("arrange", "Arrange ↗")}${button("song", "Play song")}${button("critique", "Mix critique")}${button("save", "Save project")}</div><div class="file-actions exports"><span>EXPORT</span>${["wav", "mid", "json"].map((f) => button("export-" + f, "." + f)).join("")}</div><div id="sections"></div></section></div>
     <section class="panel keyboard">${section("06　Performance keys", '<span class="shortcut">Z–M / Q–P</span>')}<div class="piano">${pianoKeys.map((k, i) => '<button class="' + ([1, 3, 6, 8, 10].includes(i % 12) ? "black" : "white") + '" data-note="' + (48 + i) + '" aria-label="' + pitch(48 + i) + '"><span>' + k + "</span></button>").join("")}</div></section>
     <footer><span id="message" role="status"></span><span>PulseSketch / PS–04</span></footer>
@@ -429,6 +429,7 @@ export function mountUI(
     patch = el("#patch-track"),
     counter = el("#counter"),
     ai = el("#ai-status"),
+    routeHint = el("#ai-route-hint"),
     message = el("#message"),
     online = el("#online-label"),
     sections = el("#sections");
@@ -496,6 +497,11 @@ export function mountUI(
     online.textContent = s.airplane ? "Airplane mode" : "Session ready";
     act("airplane").setAttribute("aria-pressed", String(s.airplane));
     mode.value = s.mode;
+    routeHint.textContent = s.airplane ? "Airplane mode overrides routing. No cloud requests." : {
+      prefer_on_device: "Device first. Arrange and mix critique can use cloud; quick edits stay local.",
+      only_on_device: "Device model if ready; otherwise the local engine. No cloud requests.",
+      only_in_cloud: "Firebase AI Logic first when online; the local engine can take over on failure.",
+    }[s.mode];
     readout.textContent =
       s.view === "scope" ? "TIME DOMAIN" : "FREQUENCY DOMAIN";
 
@@ -532,13 +538,14 @@ export function mountUI(
       k.setAttribute("aria-valuetext", f);
       k.parentElement!.querySelector("output")!.textContent = f;
     });
+    ai.dataset.provider = s.ai.busy || s.ai.latencyMs === 0 ? "" : s.ai.provider;
     ai.textContent = s.ai.busy
-      ? "Processing…"
-      : {
-          local: "Local engine",
-          nano: "Gemini Nano",
-          "browser-model": "Browser model",
-          cloud: "Cloud Gemini",
+      ? "Working…"
+      : s.ai.latencyMs === 0 ? "No AI result yet" : {
+          local: "Local engine · no model",
+          nano: "On-device · Gemini Nano",
+          "browser-model": "On-device · browser model",
+          cloud: "Cloud Gemini · Firebase AI Logic",
         }[s.ai.provider] +
         (s.ai.latencyMs > 0 ? " · " + Math.round(s.ai.latencyMs) + " ms" : "") +
         (s.ai.costLabel ? " · " + s.ai.costLabel : "");
